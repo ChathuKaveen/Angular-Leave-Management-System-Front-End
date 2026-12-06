@@ -19,6 +19,9 @@
                   <input id="login-password" type="password" name="password" [(ngModel)]="loginObj.password" required>
                 </div>
               </fieldset>
+              @if (errorMsg && activeForm === 'login') {
+                <p style="color:#C1121F; font-size:13px; margin:8px 0 0;">{{ errorMsg }}</p>
+              }
               <button  class="btn-login" type="submit">Login</button>
             </form>
           </div>
@@ -43,6 +46,9 @@
                   <input id="signup-password" name="signup-password" type="password" required [(ngModel)] = "signupObj.password">
                 </div>
               </fieldset>
+              @if (errorMsg && activeForm === 'register') {
+                <p style="color:#C1121F; font-size:13px; margin:8px 0 0;">{{ errorMsg }}</p>
+              }
               <button type="submit" class="btn-signup" >Sign Up</button>
             </form>
           </div>

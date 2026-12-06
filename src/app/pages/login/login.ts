@@ -11,9 +11,11 @@ import { Route, Router } from '@angular/router';
 })
 export class Login {
   activeForm: 'login' | 'register' = 'login';
+  errorMsg = '';
 
   switchForm(type: 'login' | 'register') {
     this.activeForm = type;
+    this.errorMsg = '';
   }
 
   loginObj: any = {
@@ -29,22 +31,25 @@ export class Login {
   constructor(private http:HttpClient , private router:Router , private cdr:ChangeDetectorRef){}
 
   onLogin(){
+    this.errorMsg = '';
     this.http.post('http://localhost:8080/auth/login' , this.loginObj).subscribe({
       next:(res:any)=>{
         localStorage.setItem('loginToken' , res.token)
-        this.router.navigateByUrl('');
+        this.router.navigateByUrl('/dashboard');
       },
       error:(err)=>{
         if(err.status === 401){
-          console.log('Invalid Credentials')
+          this.errorMsg = 'Invalid email or password.';
         }else{
-          console.log('Other error:', err);
+          this.errorMsg = 'Login failed. Please try again.';
         }
+        this.cdr.detectChanges();
       }
     });
   }
 
   onSignup() {
+    this.errorMsg = '';
     this.http.post('http://localhost:8080/users' , this.signupObj).subscribe({
       next:(res:any)=>{
         this.signupObj ={
@@ -58,7 +63,8 @@ export class Login {
         console.log('User Created');
       },
       error:(err)=>{
-          console.log('Other error:', err);
+        this.errorMsg = 'Sign up failed. Please try again.';
+        this.cdr.detectChanges();
       }
     });
   }

@@ -1,31 +1,42 @@
-
 <div class="dashboard_container">
     <!-- ══════════════════════════════════
          PAGE: Employee Dashboard
     ══════════════════════════════════ -->
     <div class="page" id="page-dashboard">
+      @if (leaves$ | async; as leaves) {
+        @let annualRem = getRemaining(leaves, 'Annual', 15);
+        @let medicalRem = getRemaining(leaves, 'Medical', 10);
+        @let casualRem = getRemaining(leaves, 'Casual', 6);
+        @let recent = getRecentLeaves(leaves);
+
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-label">Annual Leave Remaining</div>
-            <div class="stat-value">12</div>
-            <div class="progress-bar"><div class="progress-fill fill-green" style="width:80%"></div></div>
+            <div class="stat-value">{{ annualRem }}</div>
+            <div class="progress-bar">
+              <div class="progress-fill fill-green" [style.width.%]="(annualRem / 15) * 100"></div>
+            </div>
             <span class="stat-pill pill-green">of 15 days</span>
           </div>
           <div class="stat-card">
             <div class="stat-label">Medical Leave Remaining</div>
-            <div class="stat-value">7</div>
-            <div class="progress-bar"><div class="progress-fill fill-orange" style="width:70%"></div></div>
+            <div class="stat-value">{{ medicalRem }}</div>
+            <div class="progress-bar">
+              <div class="progress-fill fill-orange" [style.width.%]="(medicalRem / 10) * 100"></div>
+            </div>
             <span class="stat-pill pill-orange">of 10 days</span>
           </div>
           <div class="stat-card">
             <div class="stat-label">Casual Leave Remaining</div>
-            <div class="stat-value">3</div>
-            <div class="progress-bar"><div class="progress-fill fill-yellow" style="width:50%"></div></div>
+            <div class="stat-value">{{ casualRem }}</div>
+            <div class="progress-bar">
+              <div class="progress-fill fill-yellow" [style.width.%]="(casualRem / 6) * 100"></div>
+            </div>
             <span class="stat-pill pill-yellow">of 6 days</span>
           </div>
           <div class="stat-card">
             <div class="stat-label">Pending Requests</div>
-            <div class="stat-value">2</div>
+            <div class="stat-value">{{ getPendingCount(leaves) }}</div>
             <span class="stat-pill pill-blue">Awaiting approval</span>
           </div>
         </div>
@@ -34,7 +45,7 @@
           <div class="card">
             <div class="card-header">
               <div class="card-title">Recent Leave Requests</div>
-              <button class="btn btn-sm btn-outline" onclick="goTo('apply-leave', null)">+ New Request</button>
+              <button class="btn btn-sm btn-outline" routerLink="/apply_leave">+ New Request</button>
             </div>
             <div class="card-body" style="padding:0;">
               <table>
@@ -47,30 +58,29 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td><strong>Annual Leave</strong></td>
-                    <td>Apr 20–21</td>
-                    <td>2</td>
-                    <td><span class="status-badge badge-pending">Pending</span></td>
-                  </tr>
-                  <tr>
-                    <td><strong>Medical Leave</strong></td>
-                    <td>Mar 15</td>
-                    <td>1</td>
-                    <td><span class="status-badge badge-approved">Approved</span></td>
-                  </tr>
-                  <tr>
-                    <td><strong>Casual Leave</strong></td>
-                    <td>Mar 02–03</td>
-                    <td>2</td>
-                    <td><span class="status-badge badge-approved">Approved</span></td>
-                  </tr>
-                  <tr>
-                    <td><strong>Annual Leave</strong></td>
-                    <td>Feb 10</td>
-                    <td>1</td>
-                    <td><span class="status-badge badge-rejected">Rejected</span></td>
-                  </tr>
+                  @for (item of recent; track item.id) {
+                    <tr>
+                      <td><strong>{{ item.leaveType }}</strong></td>
+                      <td>
+                        {{ item.from_date | date:'MMM d' }}@if (!isSingleDay(item)) {–{{ item.to_date | date:'MMM d' }}}
+                      </td>
+                      <td>{{ item.days }}</td>
+                      <td>
+                        <span class="status-badge"
+                              [class.badge-pending]="item.status === 'PENDING'"
+                              [class.badge-approved]="item.status === 'APPROVED'"
+                              [class.badge-rejected]="item.status === 'REJECTED'">
+                          {{ item.status | titlecase }}
+                        </span>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4" class="text-muted" style="text-align:center; padding:20px;">
+                        No leave requests yet.
+                      </td>
+                    </tr>
+                  }
                 </tbody>
               </table>
             </div>
@@ -81,41 +91,39 @@
               <div class="card-title">Recent Activity</div>
             </div>
             <div class="card-body">
-              <div class="timeline">
-                <div class="tl-item">
-                  <div class="tl-dot tl-dot-yellow"></div>
-                  <div class="tl-time">Today, 09:30 AM</div>
-                  <div class="tl-text">Leave request submitted</div>
-                  <div class="tl-sub">Annual Leave · Apr 20–21</div>
+              @if (recent.length > 0) {
+                <div class="timeline">
+                  @for (item of recent; track item.id) {
+                    <div class="tl-item">
+                      <div class="tl-dot"
+                           [class.tl-dot-yellow]="item.status === 'PENDING'"
+                           [class.tl-dot-green]="item.status === 'APPROVED'"
+                           [class.tl-dot-red]="item.status === 'REJECTED'"></div>
+                      <div class="tl-time">
+                        {{ (item.updated_on || item.from_date) | date:(item.updated_on ? 'MMM d, h:mm a' : 'MMM d, y') }}
+                      </div>
+                      <div class="tl-text">{{ getActivityText(item.status) }}</div>
+                      <div class="tl-sub">
+                        {{ item.leaveType }} · {{ item.from_date | date:'MMM d' }}@if (!isSingleDay(item)) {–{{ item.to_date | date:'MMM d' }}}
+                      </div>
+                    </div>
+                  }
                 </div>
-                <div class="tl-item">
-                  <div class="tl-dot tl-dot-green"></div>
-                  <div class="tl-time">Mar 16, 11:15 AM</div>
-                  <div class="tl-text">Leave approved by M. Perera</div>
-                  <div class="tl-sub">Medical Leave · Mar 15</div>
-                </div>
-                <div class="tl-item">
-                  <div class="tl-dot tl-dot-green"></div>
-                  <div class="tl-time">Mar 01, 03:00 PM</div>
-                  <div class="tl-text">Leave approved by M. Perera</div>
-                  <div class="tl-sub">Casual Leave · Mar 02–03</div>
-                </div>
-                <div class="tl-item">
-                  <div class="tl-dot tl-dot-red"></div>
-                  <div class="tl-time">Feb 09, 10:45 AM</div>
-                  <div class="tl-text">Leave rejected</div>
-                  <div class="tl-sub">Annual Leave · Feb 10</div>
-                </div>
-              </div>
+              } @else {
+                <div class="text-muted">No recent activity.</div>
+              }
             </div>
           </div>
         </div>
+      } @else {
+        <div class="text-muted" style="margin-bottom:20px;">Loading dashboard...</div>
+      }
   
         <!-- Upcoming holidays -->
         <div class="card">
           <div class="card-header">
             <div class="card-title">Upcoming Holidays</div>
-            <button class="btn btn-sm btn-outline" onclick="goTo('calendar', null)">View Calendar</button>
+            <button class="btn btn-sm btn-outline" routerLink="/my_leave_calendar">View Calendar</button>
           </div>
           <div class="card-body">
             <div class="three-col">

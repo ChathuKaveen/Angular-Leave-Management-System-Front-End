@@ -1,0 +1,107 @@
+<div class="calendar_container">
+    <div class="page" id="page-calendar">
+        <div class="flex-between mb-4">
+          <div class="flex-gap-8">
+            <button class="btn btn-outline btn-sm" (click)="prev()">← Prev</button>
+            <strong style="font-size:16px;">{{ current | date:'MMMM y' }}</strong>
+            <button class="btn btn-outline btn-sm" (click)="next()">Next →</button>
+          </div>
+          <div class="flex-gap-8">
+            <select class="form-control" style="width:180px;">
+              <option>🌏 All Countries</option>
+              <option>🇱🇰 Sri Lanka</option>
+              <option>🇸🇬 Singapore</option>
+              <option>🇦🇺 Australia</option>
+            </select>
+            <select class="form-control" style="width:160px;">
+              <option>All Types</option>
+              <option>Public Holiday</option>
+              <option>Religious</option>
+              <option>WIDYA-Wide</option>
+            </select>
+          </div>
+        </div>
+    
+        <div class="two-col" style="align-items:start;">
+          <div class="card">
+            <div class="card-body">
+                <div class="cal-grid">
+                    @for (name of dayNames; track name) {
+                      <div class="cal-day-name">{{ name }}</div>
+                    }
+                  
+                    @for (day of days; track day.date.getTime()) {
+                        
+                      <div class="cal-day"
+                           [class.other-month]="day.otherMonth"
+                           [class.today]="day.today"
+                           [class.has-leave]="day.hasLeave && !day.otherMonth">
+                        <span class="num">{{ day.date.getDate() }}</span>
+                        @if (day.hasLeave && !day.otherMonth) {
+                          <div class="cal-dot dot-leave"></div>
+                        }
+                      </div>
+                    }
+                  </div>
+    
+              <div style="display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;">
+                <div class="flex-gap-8"><div class="cal-dot dot-leave" style="width:10px;height:10px;border-radius:3px;"></div><span class="text-muted">My Leave</span></div>
+                <div class="flex-gap-8"><div style="width:10px;height:10px;border-radius:3px;background:var(--accent2);"></div><span class="text-muted">Holiday</span></div>
+                <div class="flex-gap-8"><div style="width:10px;height:10px;border-radius:50%;background:var(--accent);"></div><span class="text-muted">Today</span></div>
+              </div>
+            </div>
+          </div>
+    
+          <div>
+            <div class="card mb-4">
+              <div class="card-header"><div class="card-title">April Holidays</div></div>
+              <div class="card-body">
+                <div class="holiday-item">
+                  <div class="holiday-date-box"><div class="day">22</div><div class="mon">Apr</div></div>
+                  <div>
+                    <div style="font-weight:600;font-size:13px;">Sinhala & Tamil New Year</div>
+                    <div class="text-muted">🇱🇰 Sri Lanka · Public Holiday</div>
+                  </div>
+                </div>
+                <div class="holiday-item">
+                  <div class="holiday-date-box"><div class="day">14</div><div class="mon">Apr</div></div>
+                  <div>
+                    <div style="font-weight:600;font-size:13px;">Tamil New Year</div>
+                    <div class="text-muted">🇸🇬 Singapore · Public Holiday</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+    
+            <div class="card">
+              <div class="card-header"><div class="card-title">Leaves on {{ current | date:'MMMM d' }}</div></div>
+              <div class="card-body">
+                
+
+                @if (leaves$ | async; as types) {
+                    @for(item of getLeavesForCurrentDate(types); track item.id) {
+                        <div class="flex-gap-8" style="margin-bottom:10px;">
+                            <div>
+                              <div style="font-weight:600;font-size:13px;">{{item.userName}}</div>
+                              <div class="text-muted">{{item.leaveType}} · {{item.days}} day(s)</div>
+                            </div>
+                            <span class="status-badge"
+                                  [class.badge-approved]="item.status === 'APPROVED'"
+                                  [class.badge-pending]="item.status === 'PENDING'"
+                                  [class.badge-rejected]="item.status === 'REJECTED'"
+                                  style="margin-left:auto;">
+                              {{item.status}}
+                            </span>
+                        </div>
+                    } @empty {
+                        <div class="text-muted">No leaves on {{ current | date:'MMMM d' }}.</div>
+                    }
+                } @else {
+                    <span>Loading leaves...</span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+    </div>
+</div>
